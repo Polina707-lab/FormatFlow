@@ -9,3 +9,4 @@ Bundle-RequiredExecutionEnvironment: JavaSE-21
 Require-Bundle: formatflow.api,
  com.google.gson
 Import-Package: org.osgi.framework, com.google.gson
+Export-Package: formatflow.converter.jsoncsv

@@ -3,6 +3,10 @@ Bundle-ManifestVersion: 2
 Bundle-Name: Tests
 Bundle-SymbolicName: formatflow.converter.csvjson.tests
 Bundle-Version: 1.0.0.qualifier
-Require-Bundle: formatflow.converter.csvjson;bundle-version="1.0.0"
+Import-Package: org.osgi.framework;version="1.10.0"
+Require-Bundle: formatflow.converter.csvjson;bundle-version="1.0.0",
+ formatflow.core,
+ formatflow.api,
+ formatflow.converter.jsoncsv
 Automatic-Module-Name: formatflow.converter.csvjson.tests
 Bundle-RequiredExecutionEnvironment: JavaSE-24

@@ -1,7 +1,7 @@
 package formatflow.converter.csvjson.tests;
 
-import static org.junit.Assert.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -12,7 +12,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import formatflow.converter.csvjson.CsvJsonConverter;
 
-import org.junit.jupiter.api.Test;
 
 class CsvJsonConverterTest {
 

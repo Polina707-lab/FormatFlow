@@ -8,13 +8,7 @@ import java.util.List;
 import formatflow.api.ConverterChangeListener;
 import formatflow.api.FileConversionService;
 import formatflow.api.FileConverter;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -29,159 +23,158 @@ public class ConversionService implements FileConversionService {
         this.registry = registry;
     }
     
-    private List<FileConverter> findConversionPath(
-            String sourceFormat,
-            String targetFormat
-    ) {
-        List<FileConverter> converters = registry.getConverters();
+ // Поиск зарегистрированного конвертера
+ // для заданного направления преобразования
+ private FileConverter findConverter(
+         List<FileConverter> converters,
+         String sourceFormat,
+         String targetFormat
+ ) {
+     for (FileConverter converter : converters) {
+         if (converter.getSourceFormat().equalsIgnoreCase(sourceFormat)
+                 && converter.getTargetFormat().equalsIgnoreCase(targetFormat)) {
+             return converter;
+         }
+     }
 
-        Deque<String> queue = new ArrayDeque<>();
-        Set<String> visited = new HashSet<>();
+     return null;
+ }
+    
+   // Определение последовательности преобразований
+private List<FileConverter> findConversionPath(
+        String sourceFormat,
+        String targetFormat
+) {
+    // Получаем актуальный список зарегистрированных конвертеров
+    List<FileConverter> converters = registry.getConverters();
 
-        Map<String, FileConverter> previous = new HashMap<>();
-
-        String start = sourceFormat.toUpperCase(java.util.Locale.ROOT);
-        String end = targetFormat.toUpperCase(java.util.Locale.ROOT);
-
-        queue.add(start);
-        visited.add(start);
-
-        while (!queue.isEmpty()) {
-            String current = queue.remove();
-
-            if (current.equals(end)) {
-                break;
-            }
-
-            for (FileConverter converter : converters) {
-
-                if (!converter.getSourceFormat().equalsIgnoreCase(current)) {
-                    continue;
-                }
-
-                String next = converter.getTargetFormat()
-                        .toUpperCase(java.util.Locale.ROOT);
-
-                if (visited.add(next)) {
-                    previous.put(next, converter);
-                    queue.add(next);
-                }
-            }
-        }
-
-        if (!visited.contains(end)) {
-            return List.of();
-        }
-
-        List<FileConverter> path = new ArrayList<>();
-
-        String current = end;
-
-        while (!current.equals(start)) {
-            FileConverter converter = previous.get(current);
-
-            path.add(0, converter);
-
-            current = converter.getSourceFormat()
-                    .toUpperCase(java.util.Locale.ROOT);
-        }
-
-        return path;
+    // Преобразование в тот же формат не выполняется
+    if (sourceFormat.equalsIgnoreCase(targetFormat)) {
+        return List.of();
     }
 
+    // Проверяем наличие прямого преобразования
+    FileConverter directConverter = findConverter(
+            converters,
+            sourceFormat,
+            targetFormat
+    );
+
+    if (directConverter != null) {
+        return List.of(directConverter);
+    }
+
+    // Проверяем возможность преобразования через JSON
+    FileConverter toJson = findConverter(
+            converters,
+            sourceFormat,
+            "JSON"
+    );
+
+    FileConverter fromJson = findConverter(
+            converters,
+            "JSON",
+            targetFormat
+    );
+
+    // Если оба конвертера доступны, возвращаем их последовательность
+    if (toJson != null && fromJson != null) {
+        return List.of(toJson, fromJson);
+    }
+
+    // Доступная последовательность преобразований отсутствует
+    return List.of();
+}
     @Override
-    public void convert(
-            File source,
-            File target,
-            String sourceFormat,
-            String targetFormat
-    ) throws IOException {
+public void convert(
+        File source,
+        File target,
+        String sourceFormat,
+        String targetFormat
+) throws IOException {
 
-        if (source == null || target == null) {
-            throw new IllegalArgumentException(
-                    "Source and target files must not be null"
-            );
-        }
-
-        Objects.requireNonNull(sourceFormat, "Source format must not be null");
-        Objects.requireNonNull(targetFormat, "Target format must not be null");
-
-        if (!source.isFile()) {
-            throw new IOException("Source file does not exist: " + source);
-        }
-
-        Path sourcePath = source.toPath().toRealPath();
-        Path targetPath = target.toPath().toAbsolutePath().normalize();
-
-        if (sourcePath.equals(targetPath)
-                || (Files.exists(targetPath)
-                    && Files.isSameFile(sourcePath, targetPath))) {
-
-            throw new IOException(
-                    "Source and target must be different files"
-            );
-        }
-
-        List<FileConverter> path =
-                findConversionPath(sourceFormat, targetFormat);
-
-        if (path.isEmpty()) {
-            throw new IOException(
-                    "No conversion path found for "
-                            + sourceFormat + " -> " + targetFormat
-            );
-        }
-
-      
-        Path directory = targetPath.getParent();
-
-        List<Path> temporaryFiles = new ArrayList<>();
-
-        try {
-            File currentSource = source;
-
-            // Выполняем все преобразования, кроме последнего.
-            for (int i = 0; i < path.size() - 1; i++) {
-
-                FileConverter converter = path.get(i);
-
-                Path temporaryFile = Files.createTempFile(
-                        directory,
-                        ".formatflow-step-",
-                        ".tmp"
-                );
-
-                temporaryFiles.add(temporaryFile);
-
-                converter.convert(
-                        currentSource,
-                        temporaryFile.toFile()
-                );
-
-                currentSource = temporaryFile.toFile();
-            }
-
-            // Последнее преобразование записываем безопасно.
-            FileConverter lastConverter = path.get(path.size() - 1);
-
-            File finalSource = currentSource;
-
-            SafeFileWriter.write(targetPath, temporaryFile -> {
-                lastConverter.convert(
-                        finalSource,
-                        temporaryFile.toFile()
-                );
-            });
-
-        } finally {
-
-            // Удаляем промежуточные файлы.
-            for (Path temporaryFile : temporaryFiles) {
-                Files.deleteIfExists(temporaryFile);
-            }
-        }
+    // Проверка входных параметров
+    if (source == null || target == null) {
+        throw new IllegalArgumentException(
+                "Source and target files must not be null"
+        );
     }
 
+    Objects.requireNonNull(
+            sourceFormat, "Source format must not be null"
+    );
+
+    Objects.requireNonNull(
+            targetFormat, "Target format must not be null"
+    );
+
+    // Проверка существования исходного файла
+    if (!source.isFile()) {
+        throw new IOException(
+                "Source file does not exist: " + source
+        );
+    }
+
+    Path sourcePath = source.toPath().toRealPath();
+    Path targetPath = target.toPath()
+            .toAbsolutePath().normalize();
+
+    // Запрет перезаписи исходного файла
+    if (sourcePath.equals(targetPath)
+            || (Files.exists(targetPath)
+                && Files.isSameFile(sourcePath, targetPath))) {
+
+        throw new IOException(
+                "Source and target must be different files"
+        );
+    }
+
+    // Определение последовательности преобразований
+    List<FileConverter> path =
+            findConversionPath(sourceFormat, targetFormat);
+
+    if (path.isEmpty()) {
+        throw new IOException(
+                "No conversion path found for "
+                        + sourceFormat + " -> " + targetFormat
+        );
+    }
+
+    // Прямое преобразование
+    if (path.size() == 1) {
+        FileConverter converter = path.get(0);
+
+        SafeFileWriter.write(targetPath, temporaryFile -> {
+            converter.convert(source, temporaryFile.toFile());
+        });
+
+        return;
+    }
+
+    // Преобразование через JSON
+    Path intermediateFile = Files.createTempFile(
+            targetPath.getParent(),
+            ".formatflow-step-",
+            ".tmp"
+    );
+
+    try {
+        // Преобразование исходного файла в JSON
+        path.get(0).convert(source, intermediateFile.toFile());
+
+        // Преобразование JSON в целевой формат
+        SafeFileWriter.write(targetPath, temporaryFile -> {
+            path.get(1).convert(
+                    intermediateFile.toFile(),
+                    temporaryFile.toFile()
+            );
+        });
+
+    } finally {
+        // Удаление промежуточного файла
+        Files.deleteIfExists(intermediateFile);
+    }
+}
     @Override
     public List<String> getSourceFormats() {
 

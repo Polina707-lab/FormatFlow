@@ -84,7 +84,7 @@ class ConversionServiceTest {
     }
 
     @Test
-    void shouldConvertUsingMultipleSteps() throws IOException {
+    void shouldConvertThroughJson() throws IOException {
 
         Path source = tempDir.resolve("input.csv");
         Path target = tempDir.resolve("output.yaml");
@@ -131,5 +131,40 @@ class ConversionServiceTest {
         );
 
         assertFalse(Files.exists(target));
+    }
+    
+    @Test
+    void shouldPreferDirectConversion() throws IOException {
+
+        Path source = tempDir.resolve("input.csv");
+        Path target = tempDir.resolve("output.xml");
+
+        Files.writeString(source, "test-data");
+
+        ConversionService service = createService(
+            new TestConverter("csv", "json"),
+            new TestConverter("json", "xml"),
+
+            new TestConverter("csv", "xml") {
+                @Override
+                public void convert(File source, File target)
+                        throws IOException {
+
+                    Files.writeString(
+                        target.toPath(),
+                        "direct-conversion"
+                    );
+                }
+            }
+        );
+
+        service.convert(
+            source.toFile(), target.toFile(), "csv", "xml"
+        );
+
+        assertEquals(
+            "direct-conversion",
+            Files.readString(target)
+        );
     }
 }

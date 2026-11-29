@@ -8,7 +8,6 @@ import java.util.List;
 import formatflow.api.ConverterChangeListener;
 import formatflow.api.FileConversionService;
 import formatflow.api.FileConverter;
-import java.util.ArrayList;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;

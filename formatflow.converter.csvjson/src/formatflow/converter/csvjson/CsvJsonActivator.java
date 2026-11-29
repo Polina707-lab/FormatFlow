@@ -10,7 +10,6 @@ private ServiceRegistration<FileConverter> registration;
 	@Override
 	public void start(BundleContext context) throws Exception {
 
-		//добавим регистрацию нашего сервиса
 		registration  = context.registerService(
 				FileConverter.class,
 				new CsvJsonConverter(),

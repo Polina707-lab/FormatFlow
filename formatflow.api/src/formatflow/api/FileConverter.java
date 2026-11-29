@@ -7,9 +7,8 @@ public interface FileConverter {
 	String getSourceFormat(); //возвращает исходный формат
 	String getTargetFormat(); //возвращает целевой формат
 	
-	
 	void convert(File source, File target) throws IOException;
-	
-
 }
+
+
 

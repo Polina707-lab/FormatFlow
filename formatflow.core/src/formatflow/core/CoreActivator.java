@@ -29,7 +29,6 @@ public class CoreActivator implements BundleActivator {
         			null
         		);
         		
-
         System.out.println("Available converters:");
 
         registry.getConverters().forEach(converter ->
@@ -39,8 +38,6 @@ public class CoreActivator implements BundleActivator {
                                 + converter.getTargetFormat()
                 )
         );
-        
-        
     }
 
     @Override

@@ -9,3 +9,4 @@ Import-Package: org.osgi.framework;version="1.10.0",
 Automatic-Module-Name: formatflow.core
 Bundle-Activator: formatflow.core.CoreActivator
 Bundle-RequiredExecutionEnvironment: JavaSE-21
+Export-Package: formatflow.core
